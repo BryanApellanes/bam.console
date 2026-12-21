@@ -165,9 +165,10 @@ namespace Bam.Console
             // execute the associated command switches
             if (this.Arguments.Length > 0 && !this.Arguments.Contains("i"))
             {
-                if (ExecuteSwitches(this.Logger, this.Arguments))
+                ConsoleSwitchRun switches = ExecuteSwitches(this.Logger, this.Arguments);
+                if (switches.Executed)
                 {
-                    Exit(0);
+                    Exit(switches.ExitCode);
                 }
                 if (ExecuteTestSwitches(this.Logger, this.Arguments))
                 {
@@ -212,9 +213,10 @@ namespace Bam.Console
             // execute the associated command switches
             if (Current.Arguments.Length > 0 && !Current.Arguments.Contains("i"))
             {
-                if (ExecuteSwitches(Current.Logger, Current.Arguments))
+                ConsoleSwitchRun switches = ExecuteSwitches(Current.Logger, Current.Arguments);
+                if (switches.Executed)
                 {
-                    Exit(0);
+                    Exit(switches.ExitCode);
                 }
                 if (ExecuteTestSwitches(Current.Logger, Current.Arguments))
                 {
@@ -480,16 +482,41 @@ File Version: {1}
             }
         }
 
-        protected static bool ExecuteSwitches(ILogger logger, IParsedArguments arguments)
+        /// <summary>
+        /// Runs the entry assembly's <see cref="ConsoleCommandAttribute"/> methods named by the command-line switches.
+        /// </summary>
+        /// <param name="logger">Gets each switch run and each command's exception.</param>
+        /// <param name="arguments">The parsed command line.</param>
+        /// <returns>Whether any switch ran and whether any of their commands threw.</returns>
+        protected static ConsoleSwitchRun ExecuteSwitches(ILogger logger, IParsedArguments arguments)
         {
             Assembly? entryAssembly = Assembly.GetEntryAssembly();
             if (entryAssembly == null)
             {
                 logger.Info("Entry assembly is null for ({0})", nameof(BamConsoleContext));
-                return false;
+                return new ConsoleSwitchRun(false, false);
             }
+
+            return RunSwitches(entryAssembly, logger, arguments);
+        }
+
+        /// <summary>
+        /// Runs the <see cref="ConsoleCommandAttribute"/> methods in an assembly that the command-line switches name. A
+        /// command that throws is logged and counted as failed, and the rest still run, so the process can exit non-zero
+        /// instead of reporting success (bam.console#5).
+        /// </summary>
+        /// <param name="assembly">The assembly whose types are searched for commands.</param>
+        /// <param name="logger">Gets each switch run and each command's exception.</param>
+        /// <param name="arguments">The parsed command line.</param>
+        /// <returns>Whether any switch ran and whether any of their commands threw.</returns>
+        public static ConsoleSwitchRun RunSwitches(Assembly assembly, ILogger logger, IParsedArguments arguments)
+        {
+            ArgumentNullException.ThrowIfNull(assembly);
+            ArgumentNullException.ThrowIfNull(logger);
+            ArgumentNullException.ThrowIfNull(arguments);
             bool executed = false;
-            foreach (Type type in entryAssembly.GetTypes())
+            bool failed = false;
+            foreach (Type type in assembly.GetTypes())
             {
                 foreach (string key in arguments.Keys)
                 {
@@ -497,13 +524,21 @@ File Version: {1}
                     if (methodToInvoke != null)
                     {
                         CheckDebug(arguments);
-                        methodToInvoke.TryInvoke((ex) => logger.Error("Exception executing switch ({0})", ex, key));
-                        logger.Info("Executed {0}: {1}", key, methodToInvoke.Information);
+                        if (methodToInvoke.TryInvoke((ex) => logger.Error("Exception executing switch ({0})", ex, key)))
+                        {
+                            logger.Info("Executed {0}: {1}", key, methodToInvoke.Information);
+                        }
+                        else
+                        {
+                            failed = true;
+                        }
+
                         executed = true;
                     }
                 }
             }
-            return executed;
+
+            return new ConsoleSwitchRun(executed, failed);
         }
 
         private static ConsoleMethod? GetConsoleMethod(IParsedArguments arguments, Type type, string key, object? instance = null)
