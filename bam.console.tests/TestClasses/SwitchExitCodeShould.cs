@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using System.Reflection;
 using Bam.Logging;
 using Bam.Test;
@@ -41,11 +42,60 @@ public class SwitchExitCodeShould : UnitTestMenuContainer
             .UnlessItFailed();
     }
 
+    [UnitTest]
+    public void ExitWithTheRunsCodeFromTheProcess()
+    {
+        When.A<SwitchExitCodeShould>("starts this test host as a process with a switch whose command throws, one that runs cleanly, and both",
+            () => this,
+            _ => new ProcessOutcome(
+                ExitCodeOf("--switchThatThrowsForTests"),
+                ExitCodeOf("--switchThatRunsForTests"),
+                ExitCodeOf("--switchThatThrowsForTests --switchThatRunsForTests")))
+            .TheTest
+            .ShouldPass<ProcessOutcome>((because, outcome) =>
+            {
+                because.ItsTrue($"a command that throws exits 1 ({outcome.Throwing})", outcome.Throwing == 1);
+                because.ItsTrue($"a clean command exits 0 ({outcome.Clean})", outcome.Clean == 0);
+                because.ItsTrue($"a throwing command among others still exits 1 ({outcome.Both})", outcome.Both == 1);
+            })
+            .SoBeHappy()
+            .UnlessItFailed();
+    }
+
+    // Runs this test assembly's own host (Program -> BamConsoleContext.StaticMain -> the shared ExitAfterSwitches) and
+    // returns its exit code, or -1 when it doesn't finish in time.
+    private static int ExitCodeOf(string switches)
+    {
+        ProcessStartInfo start = new ProcessStartInfo("dotnet", $"\"{typeof(SwitchExitCodeShould).Assembly.Location}\" {switches}")
+        {
+            UseShellExecute = false,
+            RedirectStandardOutput = true,
+            RedirectStandardError = true,
+            RedirectStandardInput = true,
+            WorkingDirectory = AppContext.BaseDirectory,
+        };
+        start.Environment["BAM_ARG_STYLE"] = "Posix";
+        using Process process = Process.Start(start)!;
+        process.StandardInput.Close();
+        Task<string> output = process.StandardOutput.ReadToEndAsync();
+        Task<string> error = process.StandardError.ReadToEndAsync();
+        if (!process.WaitForExit(TimeSpan.FromSeconds(60)))
+        {
+            process.Kill(true);
+            return -1;
+        }
+
+        Task.WaitAll(output, error);
+        return process.ExitCode;
+    }
+
     private static ParsedArguments Parse(params string[] args)
     {
         ArgumentFormatOptions options = new ArgumentFormatOptions("--", '=');
         return new ParsedArguments(options, args, ArgumentInfo.FromArgs(options, args));
     }
+
+    private sealed record ProcessOutcome(int Throwing, int Clean, int Both);
 
     private sealed record SwitchOutcome(ConsoleSwitchRun Throwing, ConsoleSwitchRun Clean, ConsoleSwitchRun Both, ConsoleSwitchRun None, int RanAlone, int RanWithFailure);
 

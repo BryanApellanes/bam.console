@@ -165,15 +165,7 @@ namespace Bam.Console
             // execute the associated command switches
             if (this.Arguments.Length > 0 && !this.Arguments.Contains("i"))
             {
-                ConsoleSwitchRun switches = ExecuteSwitches(this.Logger, this.Arguments);
-                if (switches.Executed)
-                {
-                    Exit(switches.ExitCode);
-                }
-                if (ExecuteTestSwitches(this.Logger, this.Arguments))
-                {
-                    Exit(0);
-                }
+                ExitAfterSwitches(this.Logger, this.Arguments);
             }
         }
 
@@ -213,15 +205,26 @@ namespace Bam.Console
             // execute the associated command switches
             if (Current.Arguments.Length > 0 && !Current.Arguments.Contains("i"))
             {
-                ConsoleSwitchRun switches = ExecuteSwitches(Current.Logger, Current.Arguments);
-                if (switches.Executed)
-                {
-                    Exit(switches.ExitCode);
-                }
-                if (ExecuteTestSwitches(Current.Logger, Current.Arguments))
-                {
-                    Exit(0);
-                }
+                ExitAfterSwitches(Current.Logger, Current.Arguments);
+            }
+        }
+
+        /// <summary>
+        /// Runs the command switches and exits with their code: 1 when a command threw, otherwise 0 (bam.console#5). When
+        /// no command switch ran, runs the test switches and exits 0 if any did; otherwise returns, so the caller goes on.
+        /// Both init paths share this, so one test of the process's exit code covers both.
+        /// </summary>
+        private static void ExitAfterSwitches(ILogger logger, IParsedArguments arguments)
+        {
+            ConsoleSwitchRun switches = ExecuteSwitches(logger, arguments);
+            if (switches.Executed)
+            {
+                Exit(switches.ExitCode);
+            }
+
+            if (ExecuteTestSwitches(logger, arguments))
+            {
+                Exit(0);
             }
         }
 
