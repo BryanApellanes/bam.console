@@ -28,19 +28,21 @@ public class CommandLineArgumentsConsoleMethodParameterProvider : IConsoleMethod
     }
 
     /// <summary>
-    /// Gets one value per parameter, in order, by looking up each parameter's name in the parsed arguments.  A parameter
-    /// whose argument wasn't given gets its declared default value when it has one, null when its type allows null,
-    /// and its type's default otherwise, so the values that were given always land on the parameters they name
-    /// (bam.console#14).
+    /// Gets one value per parameter, in order, by looking up each parameter's name in the parsed arguments, so the values
+    /// that were given always land on the parameters they name (bam.console#14).  A parameter whose argument wasn't given
+    /// gets its declared default, null when it's declared nullable (<c>T?</c>, <c>string?</c>), or false for a bool; any
+    /// other left-out parameter is required.
     /// </summary>
     /// <param name="methodInfo">The method whose parameters should be resolved from command line arguments.</param>
     /// <returns>An array with one value for each of the method's parameters.</returns>
+    /// <exception cref="ArgumentException">A required argument was left out.</exception>
     public object[]? GetMethodParameters(MethodInfo methodInfo)
     {
         ArgumentNullException.ThrowIfNull(methodInfo);
         IParsedArguments arguments = _arguments ?? BamConsoleContext.Current.Arguments;
         ParameterInfo[] parameters = methodInfo.GetParameters();
         object?[] results = new object?[parameters.Length];
+        List<string> required = new List<string>();
         for (int i = 0; i < parameters.Length; i++)
         {
             ParameterInfo parameterInfo = parameters[i];
@@ -48,23 +50,56 @@ public class CommandLineArgumentsConsoleMethodParameterProvider : IConsoleMethod
             {
                 results[i] = arguments[parameterInfo.Name];
             }
+            else if (TryGetLeftOutValue(parameterInfo, out object? value))
+            {
+                results[i] = value;
+            }
             else
             {
-                results[i] = Missing(parameterInfo);
+                required.Add(parameterInfo.Name ?? $"#{i + 1}");
             }
+        }
+
+        if (required.Count > 0)
+        {
+            throw new ArgumentException($"{methodInfo.Name} needs {string.Join(", ", required.Select(name => "the " + name + " argument"))}.");
         }
 
         return results!;
     }
 
-    private static object? Missing(ParameterInfo parameterInfo)
+    // A left-out option is optional only when the signature says so: a declared default, a nullable type
+    // (T? or string?), or a bool flag (false).  Anything else is required.  The twin of this rule is
+    // bam.command's FileBrokeredCommandArgumentProvider; keep the two alike.
+    private static bool TryGetLeftOutValue(ParameterInfo parameter, out object? value)
     {
-        if (parameterInfo.HasDefaultValue)
+        Type type = parameter.ParameterType;
+        Type? underlying = Nullable.GetUnderlyingType(type);
+        if (parameter.HasDefaultValue)
         {
-            return parameterInfo.DefaultValue;
+            value = parameter.DefaultValue;
+            Type target = underlying ?? type;
+            if (value != null && target.IsEnum && !target.IsInstanceOfType(value))
+            {
+                // A nullable enum's declared default comes back as its underlying number.
+                value = Enum.ToObject(target, value);
+            }
+
+            return true;
         }
 
-        Type type = parameterInfo.ParameterType;
-        return type.IsValueType && Nullable.GetUnderlyingType(type) is null ? Activator.CreateInstance(type) : null;
+        value = null;
+        if (underlying != null)
+        {
+            return true;
+        }
+
+        if (type == typeof(bool))
+        {
+            value = false;
+            return true;
+        }
+
+        return !type.IsValueType && new NullabilityInfoContext().Create(parameter).WriteState == NullabilityState.Nullable;
     }
 }
