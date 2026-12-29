@@ -215,6 +215,90 @@ namespace Bam.Console
         }
 
         /// <summary>
+        /// Prints an empty line to the standard error stream.
+        /// </summary>
+        public static void PrintErrorLine()
+        {
+            PrintErrorLine("");
+        }
+
+        /// <summary>
+        /// Prints a formatted message with a trailing newline to the standard error stream.
+        /// </summary>
+        /// <param name="messageSignature">The message format string.</param>
+        /// <param name="messageSignatureArgs">Arguments to format into the message.</param>
+        public static void PrintErrorLine(string messageSignature, params object?[] messageSignatureArgs)
+        {
+            PrintError($"{messageSignature}\r\n", messageSignatureArgs);
+        }
+
+        /// <summary>
+        /// Prints a formatted message to the standard error stream.
+        /// </summary>
+        /// <param name="messageSignature">The message format string.</param>
+        /// <param name="messageSignatureArgs">Arguments to format into the message.</param>
+        public static void PrintError(string messageSignature, params object?[] messageSignatureArgs)
+        {
+            ConsoleMessage.PrintError(messageSignature, messageSignatureArgs);
+        }
+
+        /// <summary>
+        /// Prints a formatted message with a trailing newline to the standard error stream in the specified text color.
+        /// </summary>
+        /// <param name="messageSignature">The message format string.</param>
+        /// <param name="textColor">The foreground color.</param>
+        /// <param name="messageSignatureArgs">Arguments to format into the message.</param>
+        public static void PrintErrorLine(string messageSignature, ConsoleColor textColor, params object?[] messageSignatureArgs)
+        {
+            PrintError($"{messageSignature}\r\n", textColor, messageSignatureArgs);
+        }
+
+        /// <summary>
+        /// Prints a formatted message with a trailing newline to the standard error stream in the specified foreground and background colors.
+        /// </summary>
+        /// <param name="messageSignature">The message format string.</param>
+        /// <param name="foregroundColor">The foreground color.</param>
+        /// <param name="backgroundColor">The background color.</param>
+        /// <param name="messageSignatureArgs">Arguments to format into the message.</param>
+        public static void PrintErrorLine(string messageSignature, ConsoleColor foregroundColor, ConsoleColor backgroundColor, params object?[] messageSignatureArgs)
+        {
+            PrintErrorLine(messageSignature, new ConsoleColorCombo(foregroundColor, backgroundColor), messageSignatureArgs);
+        }
+
+        /// <summary>
+        /// Prints a formatted message with a trailing newline to the standard error stream using the specified color combination.
+        /// </summary>
+        /// <param name="messageSignature">The message format string.</param>
+        /// <param name="colors">The foreground and background color combination.</param>
+        /// <param name="messageSignatureArgs">Arguments to format into the message.</param>
+        public static void PrintErrorLine(string messageSignature, ConsoleColorCombo colors, params object?[] messageSignatureArgs)
+        {
+            PrintError($"{messageSignature}\r\n", colors, messageSignatureArgs);
+        }
+
+        /// <summary>
+        /// Prints a formatted message to the standard error stream using the specified color combination.
+        /// </summary>
+        /// <param name="messageSignature">The message format string.</param>
+        /// <param name="colors">The foreground and background color combination.</param>
+        /// <param name="messageSignatureArgs">Arguments to format into the message.</param>
+        public static void PrintError(string messageSignature, ConsoleColorCombo colors, params object?[] messageSignatureArgs)
+        {
+            ConsoleMessage.PrintError(messageSignature, colors, messageSignatureArgs);
+        }
+
+        /// <summary>
+        /// Prints a formatted message to the standard error stream in the specified text color.
+        /// </summary>
+        /// <param name="messageSignature">The message format string.</param>
+        /// <param name="textColor">The foreground color.</param>
+        /// <param name="messageSignatureArgs">Arguments to format into the message.</param>
+        public static void PrintError(string messageSignature, ConsoleColor textColor, params object?[] messageSignatureArgs)
+        {
+            ConsoleMessage.PrintError(messageSignature, textColor, messageSignatureArgs);
+        }
+
+        /// <summary>
         /// Prints a color-coded diff of two strings to the console.
         /// </summary>
         /// <param name="first">The first string to compare.</param>

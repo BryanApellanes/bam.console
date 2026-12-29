@@ -1,4 +1,4 @@
-﻿namespace Bam.Console
+namespace Bam.Console
 {
     /// <summary>
     /// Defines methods for logging and printing console messages.
@@ -15,5 +15,14 @@
         /// </summary>
         /// <param name="messages">The messages to print.</param>
         void Print(params ConsoleMessage[] messages);
+
+        /// <summary>
+        /// Prints the specified console messages to the standard error output.
+        /// </summary>
+        /// <param name="messages">The messages to print to standard error.</param>
+        void PrintError(params ConsoleMessage[] messages)
+        {
+            DefaultConsoleMessageHandler.PrintErrorMessages(messages);
+        }
     }
 }

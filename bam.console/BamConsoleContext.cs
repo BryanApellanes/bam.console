@@ -1,4 +1,4 @@
-﻿using Bam.Configuration;
+using Bam.Configuration;
 using Bam.Logging;
 using Bam.Shell;
 using System.Diagnostics;
@@ -418,7 +418,7 @@ File Version: {1}
                 .For<IArgumentParser>().Use<DefaultArgumentParser>()
                 .For<IConfigurationProvider>().Use(new DefaultConfigurationProvider())
                 .For<IApplicationNameProvider>().Use(new ProcessApplicationNameProvider())
-                .For<ILogger>().Use(new ConsoleLogger());
+                .For<ILogger>().Use(new StandardErrorConsoleLogger());
             
             serviceRegistry.CombineWith(ConsoleMenuOptions.GetServiceRegistry<StringArgumentProvider>());
             

@@ -1,4 +1,4 @@
-﻿using Bam.Logging;
+using Bam.Logging;
 
 namespace Bam.Console
 {
@@ -298,6 +298,14 @@ namespace Bam.Console
         }
 
         /// <summary>
+        /// Prints this message to the standard error stream.
+        /// </summary>
+        public void PrintError()
+        {
+            PrintError(new[] { this });
+        }
+
+        /// <summary>
         /// Prints a formatted message to the console with the default cyan color.
         /// </summary>
         /// <param name="messageSignature">The message format string.</param>
@@ -380,6 +388,20 @@ namespace Bam.Console
             set => _printProvider = value;
         }
 
+        private static ConsoleMessageDelegate _printErrorProvider = null!;
+        private static readonly object _printErrorProviderLock = new object();
+        /// <summary>
+        /// Gets or sets the delegate used to print console error messages to standard error. Defaults to the <see cref="ConsoleMessageHandler"/>'s PrintError method.
+        /// </summary>
+        public static ConsoleMessageDelegate PrintErrorProvider
+        {
+            get
+            {
+                return _printErrorProviderLock.DoubleCheckLock(ref _printErrorProvider, () => ConsoleMessageHandler.PrintError);
+            }
+            set => _printErrorProvider = value;
+        }
+
         /// <summary>
         /// Prints the specified console messages using the current <see cref="PrintProvider"/>.
         /// </summary>
@@ -387,6 +409,70 @@ namespace Bam.Console
         public static void Print(params ConsoleMessage[] messages)
         {
             PrintProvider(messages);
+        }
+
+        /// <summary>
+        /// Prints a formatted message to the standard error stream with the default cyan color.
+        /// </summary>
+        /// <param name="messageSignature">The message format string.</param>
+        /// <param name="messageArgs">Arguments to format into the message.</param>
+        public static void PrintError(string messageSignature, params object?[] messageArgs)
+        {
+            PrintError(messageSignature, ConsoleColor.Cyan, messageArgs);
+        }
+
+        /// <summary>
+        /// Prints a formatted message to the standard error stream with the specified color combination.
+        /// </summary>
+        /// <param name="messageSignature">The message format string.</param>
+        /// <param name="colors">The foreground and background color combination.</param>
+        /// <param name="messageArgs">Arguments to format into the message.</param>
+        public static void PrintError(string messageSignature, ConsoleColorCombo colors, params object?[] messageArgs)
+        {
+            if (messageArgs == null || messageArgs.Length == 0)
+            {
+                PrintError(new ConsoleMessage(messageSignature) { Colors = colors });
+            }
+            else
+            {
+                PrintError(new ConsoleMessage(messageSignature, colors, messageArgs!));
+            }
+        }
+
+        /// <summary>
+        /// Prints a formatted message to the standard error stream with the specified text color.
+        /// </summary>
+        /// <param name="messageSignature">The message format string.</param>
+        /// <param name="textColor">The foreground color.</param>
+        /// <param name="messageArgs">Arguments to format into the message.</param>
+        public static void PrintError(string messageSignature, ConsoleColor textColor, params object?[] messageArgs)
+        {
+            if (messageArgs == null || messageArgs.Length == 0)
+            {
+                PrintError(new ConsoleMessage(messageSignature) { ForegroundColor = textColor });
+            }
+            else
+            {
+                PrintError(new ConsoleMessage(messageSignature, textColor, messageArgs));
+            }
+        }
+
+        /// <summary>
+        /// Prints a list of console messages to the standard error stream.
+        /// </summary>
+        /// <param name="messages">The messages to print to standard error.</param>
+        public static void PrintError(List<ConsoleMessage> messages)
+        {
+            PrintError(messages.ToArray());
+        }
+
+        /// <summary>
+        /// Prints the specified console messages to standard error using the current <see cref="PrintErrorProvider"/>.
+        /// </summary>
+        /// <param name="messages">The messages to print to standard error.</param>
+        public static void PrintError(params ConsoleMessage[] messages)
+        {
+            PrintErrorProvider(messages);
         }
 
         private static void PrintMessage(string message, ConsoleColor foregroundColor, ConsoleColor backgroundColor = ConsoleColor.Black)

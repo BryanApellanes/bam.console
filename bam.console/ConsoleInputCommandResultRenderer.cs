@@ -1,4 +1,4 @@
-﻿using Bam.Shell;
+using Bam.Shell;
 
 namespace Bam.Console
 {
@@ -29,21 +29,44 @@ namespace Bam.Console
                     extended = inputCommandResult.Exception.GetMessageAndStackTrace();
                 }
             }
-            Message.PrintLine();
-            Message.Print(" > command ");
-            Message.Print("'{0}'", new ConsoleColorCombo(ConsoleColor.White, ConsoleColor.DarkYellow), commandName);
-            Message.Print(" --> ");
-            Message.Print(" {0}", colors, result);
-            Message.PrintLine();
-            
-            if(inputCommandResult?.Message != null)            
+            bool failed = inputCommandResult != null && !inputCommandResult.Success;
+            if (failed)
             {
-                Message.PrintLine(inputCommandResult.Message, colors);
-            }
+                Message.PrintErrorLine();
+                Message.PrintError(" > command ");
+                Message.PrintError("'{0}'", new ConsoleColorCombo(ConsoleColor.White, ConsoleColor.DarkYellow), commandName);
+                Message.PrintError(" --> ");
+                Message.PrintError(" {0}", colors, result);
+                Message.PrintErrorLine();
 
-            if (extended != string.Empty)
+                if (inputCommandResult?.Message != null)
+                {
+                    Message.PrintErrorLine(inputCommandResult.Message, colors);
+                }
+
+                if (extended != string.Empty)
+                {
+                    Message.PrintErrorLine(extended, ConsoleColor.DarkMagenta);
+                }
+            }
+            else
             {
-                Message.PrintLine(extended, ConsoleColor.DarkMagenta);
+                Message.PrintLine();
+                Message.Print(" > command ");
+                Message.Print("'{0}'", new ConsoleColorCombo(ConsoleColor.White, ConsoleColor.DarkYellow), commandName);
+                Message.Print(" --> ");
+                Message.Print(" {0}", colors, result);
+                Message.PrintLine();
+
+                if (inputCommandResult?.Message != null)
+                {
+                    Message.PrintLine(inputCommandResult.Message, colors);
+                }
+
+                if (extended != string.Empty)
+                {
+                    Message.PrintLine(extended, ConsoleColor.DarkMagenta);
+                }
             }
         }
     }

@@ -1,4 +1,4 @@
-﻿using Bam.Shell;
+using Bam.Shell;
 
 namespace Bam.Console
 {
@@ -13,14 +13,14 @@ namespace Bam.Console
         public Action<IMenuItemRunResult> ItemRunSucceeded { get; set; } = (menuItemRunResult) => Message.PrintLine("{0} succeeded", ConsoleColor.Green, menuItemRunResult?.MenuItem?.DisplayName ?? "run");
 
         /// <summary>
-        /// Gets or sets the action to invoke when a menu item run fails. Defaults to printing a magenta failure message.
+        /// Gets or sets the action to invoke when a menu item run fails. Defaults to printing a magenta failure message to standard error.
         /// </summary>
-        public Action<IMenuItemRunResult> ItemRunFailed { get; set; } = (menuItemRunResult) => Message.PrintLine("{0} failed", ConsoleColor.Magenta, menuItemRunResult?.MenuItem?.DisplayName ?? "run");
+        public Action<IMenuItemRunResult> ItemRunFailed { get; set; } = (menuItemRunResult) => Message.PrintErrorLine("{0} failed", ConsoleColor.Magenta, menuItemRunResult?.MenuItem?.DisplayName ?? "run");
 
         /// <summary>
-        /// Gets or sets the action to invoke when a menu item run throws an exception. Defaults to printing the stack trace in dark magenta.
+        /// Gets or sets the action to invoke when a menu item run throws an exception. Defaults to printing the stack trace in dark magenta to standard error.
         /// </summary>
-        public Action<IMenuItemRunResult> ItemRunException { get; set; } = (menuItemRunResult) => Message.PrintLine(menuItemRunResult?.Exception?.GetMessageAndStackTrace() ?? "Stacktrace unavailable", ConsoleColor.DarkMagenta);
+        public Action<IMenuItemRunResult> ItemRunException { get; set; } = (menuItemRunResult) => Message.PrintErrorLine(menuItemRunResult?.Exception?.GetMessageAndStackTrace() ?? "Stacktrace unavailable", ConsoleColor.DarkMagenta);
 
         /// <summary>
         /// Renders the specified menu item run result, calling the appropriate success, failure, or exception handler.
